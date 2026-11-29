@@ -348,8 +348,16 @@ test('Automatic entry begins before orb formation, returns to orbits, and emits 
   assert.equal(s.intro.dataset.orbState,'hidden');
   assert.equal(s.dispatched.filter(x=>x==='ubt:gateway-entry').length,1);
   assert.equal(s.document.documentElement.dataset.gatewayEntry,'started');
-  s.untilPhase('intro',3500);
-  s.untilPhase('idle',3500);
+  s.advance(3199);
+  assert.equal(s.gate.dataset.phase,'warp');
+  s.advance(1);
+  assert.equal(s.gate.dataset.phase,'intro');
+  s.advance(1799);
+  assert.equal(s.gate.dataset.phase,'intro');
+  s.advance(1);
+  assert.equal(s.gate.dataset.phase,'closing');
+  assert.equal(s.now(),5000);
+  s.untilPhase('idle',1000);
   s.advance(40);
   assert.equal(s.home.dataset.orbState,'capturing');
   assert.equal(s.dispatched.filter(x=>x==='ubt:gateway-return').length,1);

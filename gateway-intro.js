@@ -8,7 +8,7 @@
   'use strict';
   const WARP_MS = 7000;
   const INTRO_MS = 2800;
-  const AUTO_WARP_MS = 2800;
+  const AUTO_WARP_MS = 3200;
   const AUTO_INTRO_MS = 1800;
   const AUTO_QUIET_MS = 1500;
   const ALIGN_MS = 1250;

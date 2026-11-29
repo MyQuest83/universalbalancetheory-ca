@@ -8,14 +8,11 @@ const root = path.resolve(__dirname, '..');
 const read = p => fs.readFileSync(path.join(root, p), 'utf8');
 const pages = ['index.html','links.html','luna.html','aria.html','shadow.html','trigon-challenge.html','evidence.html','michael.html','ai-index.html','trigon-ledger.html','luna-prime.html','404.html'];
 
-test('Only homepage may load the counter; no public page authorizes Abacus', () => {
+test('Public pages hide the unfinished counter and do not load Abacus', () => {
   for (const p of pages) {
     const source = read(p);
     assert.doesNotMatch(source, /abacus\.jsn\.cam/i, p + ' third-party endpoint');
-    if (p === 'index.html') {
-      assert.match(source, /visitor-counter\.js\?v=20261125-final-polish/);
-      assert.doesNotMatch(source, /data-first-party-counter=["']enabled/);
-    } else assert.doesNotMatch(source, /src=["']visitor-counter\.js/i, p);
+    assert.doesNotMatch(source, /visitor-counter\.(?:js|css)|data-first-party-counter/i, p);
   }
 });
 
