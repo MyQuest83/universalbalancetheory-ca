@@ -1,0 +1,20 @@
+/* A single soft portal pulse; never a second full gateway sequence. */
+html.ubt-home-warp::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2147483646;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, #050711 0%, #050711 12%,
+    rgba(133,207,255,.35) 18%, rgba(119,242,161,.11) 22%,
+    rgba(242,199,106,.40) 26%, rgba(5,7,17,.98) 54%, #050711 100%);
+  animation: ubtReturnWarp 380ms ease-in both;
+}
+@keyframes ubtReturnWarp {
+  0% { opacity: 0; transform: scale(1.8); }
+  65% { opacity: .88; transform: scale(1.12); }
+  100% { opacity: 1; transform: scale(1); background: #050711; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html.ubt-home-warp::after { display: none; animation: none; }
+}

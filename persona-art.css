@@ -1,0 +1,38 @@
+/* Original character artwork, kept uncropped and separate from the reading content. */
+.research-page.persona-page .page-heading {
+  grid-template-columns: minmax(0,1fr) minmax(260px,350px);
+  gap: clamp(24px,5vw,60px);
+  padding-top: 42px;
+  padding-bottom: 42px;
+}
+.persona-page .persona-portrait {
+  margin: 0;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid color-mix(in srgb,var(--accent),transparent 48%);
+  border-radius: 20px;
+  overflow: hidden;
+  background: #080c14;
+  box-shadow: 0 0 38px color-mix(in srgb,var(--accent),transparent 86%),
+    0 24px 48px rgba(0,0,0,.36);
+}
+.persona-page .persona-portrait picture,
+.persona-page .persona-portrait img { display: block; width: 100%; }
+.persona-page .persona-portrait img { height: auto; }
+.persona-page .persona-portrait figcaption {
+  padding: 11px 12px;
+  color: var(--accent);
+  font: 600 .72rem/1.4 system-ui,sans-serif;
+  text-transform: uppercase;
+  letter-spacing: .08em;
+  text-align: center;
+  background: linear-gradient(180deg,rgba(255,255,255,.05),transparent);
+}
+@media (max-width:760px) {
+  .research-page.persona-page .page-heading {
+    grid-template-columns: minmax(0,1fr);
+    gap: 26px;
+    padding: 32px 20px 30px;
+  }
+  .persona-page .persona-portrait { max-width: 360px; justify-self: center; }
+}

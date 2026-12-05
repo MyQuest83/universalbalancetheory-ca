@@ -22,7 +22,14 @@
   const triggers = [...document.querySelectorAll('[data-intro-trigger]')];
   if (!gate || !skipWarp || !skipIntro || !triggers.length) return;
 
-  const autoEnabled = document.currentScript?.dataset.autoGateway === 'enabled';
+  // An explicit internal home link skips the long entry and does not emit an entry event.
+  // The fragment is only a navigation hint, not an identifier, and is consumed immediately.
+  const homeReturn = window.location?.hash === '#home-return';
+  if (homeReturn) {
+    try { window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search); }
+    catch (_) { /* A blocked history write must not block navigation. */ }
+  }
+  const autoEnabled = document.currentScript?.dataset.autoGateway === 'enabled' && !homeReturn;
   let autoStarted = false;
   let automaticRun = false;
 
