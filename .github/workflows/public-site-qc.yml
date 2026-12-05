@@ -38,6 +38,8 @@ jobs:
         shell: bash
         run: |
           node --check site.js
+          node --check home-warp.js
+          node --test tests/home-warp.test.cjs
           node --check gateway-intro.js
           node --test tests/gateway-lifecycle.test.cjs
           node --check gateway-warp-renderer.js

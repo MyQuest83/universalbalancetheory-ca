@@ -121,6 +121,8 @@ function scene(options = {}) {
   const windowListeners = {};
   const window = {
     innerWidth: 390, innerHeight: 844, devicePixelRatio: 3,
+    location: { hash: options.homeReturn ? '#home-return' : '', pathname: '/index.html', search: '' },
+    history: { state: null, replaceState(state, title, url) { this.replaced = url; window.location.hash = ''; } },
     matchMedia() { return media; },
     crypto: { getRandomValues(arr) {
       for (let i = 0; i < arr.length; i++) {
@@ -392,4 +394,20 @@ test('Manual mode does not emit an automatic entry', () => {
   s.skipWarp.emit('click');
   s.untilPhase('idle',2000);
   assert.equal(s.dispatched.filter(x=>x==='ubt:gateway-entry').length,0);
+});
+
+test('Explicit homepage return skips automatic entry, restores orbit and retains manual replay', () => {
+  const s = scene({auto:true,homeReturn:true});
+  assert.equal(s.window.history.replaced, '/index.html');
+  assert.equal(s.window.location.hash, '');
+  assert.equal(s.gate.dataset.phase, 'idle');
+  assert.equal(s.home.dataset.orbState, 'capturing');
+  s.advance(5000);
+  assert.equal(s.gate.dataset.phase, 'idle');
+  assert.ok(!s.dispatched.includes('ubt:gateway-entry'));
+  s.trigger.emit('click');
+  assert.notEqual(s.gate.dataset.phase, 'idle');
+  s.skipWarp.emit('click');
+  s.advance(1600);
+  assert.ok(!s.dispatched.includes('ubt:gateway-entry'));
 });

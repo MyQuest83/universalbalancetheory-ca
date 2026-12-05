@@ -1761,6 +1761,7 @@
       .mobile-hero-brand {
         display: block;
         margin: 0 auto 1rem;
+        padding-inline: 48px;
         color: rgba(234,241,247,.62);
         font-size: .72rem;
         font-weight: 800;
@@ -2402,7 +2403,7 @@
       .mobile-hero-back {
         position: absolute;
         top: .75rem;
-        left: .75rem;
+        right: .75rem;
         z-index: 20;
         display: inline-grid;
         place-items: center;
@@ -2457,12 +2458,13 @@
 @media(prefers-reduced-motion:reduce){.site-nav .brand .live-triad{animation:none!important;transform:none!important}.site-nav .brand .live-mark:before,.site-nav .brand .live-sphere{animation:none!important}}
 </style>
 
+<link rel="stylesheet" href="home-warp.css?v=20261205">
 </head>
 <body id="top">
 <a class="skip-link" href="#story">Skip to biography</a>
 <nav aria-label="Site and biography navigation" class="site-nav">
   <div class="nav-inner">
-    <a aria-label="Return to the Universal Balance Theory home page" class="brand" href="index.html"><span class="live-mark" aria-hidden="true"><span class="live-sphere"></span><svg class="live-triad" viewBox="0 0 100 100" focusable="false"><path class="outline" d="M50 8.3064516 L86.1076721 70.8467742 L13.8923279 70.8467742 Z"></path><circle class="tip-blue" cx="50" cy="8.3064516" r="4.9274194"></circle><circle class="tip-green" cx="86.1076721" cy="70.8467742" r="4.9274194"></circle><circle class="tip-red" cx="13.8923279" cy="70.8467742" r="4.9274194"></circle></svg></span><span>UBT<span>.ca</span></span></a>
+    <a aria-label="Return to the Universal Balance Theory home page" class="brand" href="index.html#home-return" data-home-warp><span class="live-mark" aria-hidden="true"><span class="live-sphere"></span><svg class="live-triad" viewBox="0 0 100 100" focusable="false"><path class="outline" d="M50 8.3064516 L86.1076721 70.8467742 L13.8923279 70.8467742 Z"></path><circle class="tip-blue" cx="50" cy="8.3064516" r="4.9274194"></circle><circle class="tip-green" cx="86.1076721" cy="70.8467742" r="4.9274194"></circle><circle class="tip-red" cx="13.8923279" cy="70.8467742" r="4.9274194"></circle></svg></span><span>UBT<span>.ca</span></span></a>
     <div class="nav-links" data-global-nav role="navigation" aria-label="Primary">
       <a href="trigon-challenge.html">Trigon</a>
       <a href="luna.html">Luna</a>
@@ -2485,7 +2487,7 @@
   <div aria-hidden="true" class="reading-progress"><div class="reading-progress-bar"></div></div>
 </nav>
 <header class="hero">
-<a class="mobile-hero-back" href="index.html" aria-label="Back to the UBT.ca homepage" title="Back to UBT.ca">
+<a class="mobile-hero-back" href="index.html#home-return" data-home-warp aria-label="Back to the UBT.ca homepage" title="Back to UBT.ca">
   <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5M8.5 12H21"/></svg>
 </a>
 <div class="hero-copy reveal"><div aria-hidden="true" class="mobile-hero-brand">UBT.ca  •  Michael Eric West</div>
@@ -2950,5 +2952,6 @@
   window.addEventListener('resize', updateProgress, { passive: true });
 })();
 </script>
+<script src="home-warp.js?v=20261205"></script>
 </body>
 </html>
