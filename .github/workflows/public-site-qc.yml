@@ -39,6 +39,8 @@ jobs:
         run: |
           node --check site.js
           node --check home-warp.js
+          node --check nav-portals.js
+          node --test tests/nav-portals.test.cjs
           node --test tests/home-warp.test.cjs
           node --check gateway-intro.js
           node --test tests/gateway-lifecycle.test.cjs
