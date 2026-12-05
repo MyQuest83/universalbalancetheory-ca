@@ -2403,7 +2403,7 @@
       .mobile-hero-back {
         position: absolute;
         top: .75rem;
-        right: .75rem;
+        left: .75rem;
         z-index: 20;
         display: inline-grid;
         place-items: center;
@@ -2459,6 +2459,9 @@
 </style>
 
 <link rel="stylesheet" href="home-warp.css?v=20261205">
+<link rel="stylesheet" href="nav-portals.css?v=20261205-portals">
+<script src="nav-portals.js?v=20261205-portals"></script>
+<style>.site-nav .nav-links a[data-ubt-portal]{display:inline-flex;align-items:center;gap:6px}.site-nav .nav-icon{width:17px;height:17px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}</style>
 </head>
 <body id="top">
 <a class="skip-link" href="#story">Skip to biography</a>
@@ -2466,11 +2469,11 @@
   <div class="nav-inner">
     <a aria-label="Return to the Universal Balance Theory home page" class="brand" href="index.html#home-return" data-home-warp><span class="live-mark" aria-hidden="true"><span class="live-sphere"></span><svg class="live-triad" viewBox="0 0 100 100" focusable="false"><path class="outline" d="M50 8.3064516 L86.1076721 70.8467742 L13.8923279 70.8467742 Z"></path><circle class="tip-blue" cx="50" cy="8.3064516" r="4.9274194"></circle><circle class="tip-green" cx="86.1076721" cy="70.8467742" r="4.9274194"></circle><circle class="tip-red" cx="13.8923279" cy="70.8467742" r="4.9274194"></circle></svg></span><span>UBT<span>.ca</span></span></a>
     <div class="nav-links" data-global-nav role="navigation" aria-label="Primary">
-      <a href="trigon-challenge.html">Trigon</a>
-      <a href="luna.html">Luna</a>
-      <a href="aria.html">Aria</a>
-      <a href="shadow.html">Shadow</a>
-      <a href="links.html">Links</a>
+      <a href="trigon-challenge.html" data-ubt-portal="trigon"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 22 21H2Z"/><path d="m12 9 4 8H8Z"/></svg><span>Trigon</span></a>
+      <a href="luna.html" data-ubt-portal="luna"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z"/></svg><span>Luna</span></a>
+      <a href="aria.html" data-ubt-portal="aria"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 3h6M10 3v7L4 20h16l-6-10V3M7 15h10"/></svg><span>Aria</span></a>
+      <a href="shadow.html" data-ubt-portal="shadow"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 8 4v6c0 4-8 8-8 8s-8-4-8-8V7Z"/><path d="m9 12 2 2 4-4"/></svg><span>Shadow</span></a>
+      <a href="links.html" data-ubt-portal="links"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m10 13 4-4m-6 6-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m0 6a4 4 0 0 1 6 0l-5 5a4 4 0 0 1-6 0"/></svg><span>Links</span></a>
     </div>
   </div>
   <div class="story-links-wrap" role="navigation" aria-label="Biography sections">
@@ -2488,7 +2491,7 @@
 </nav>
 <header class="hero">
 <a class="mobile-hero-back" href="index.html#home-return" data-home-warp aria-label="Back to the UBT.ca homepage" title="Back to UBT.ca">
-  <svg aria-hidden="true" viewBox="0 0 24 24" width="23" height="23" focusable="false"><path d="M14.5 5.5 8 12l6.5 6.5M8.5 12H21"/></svg>
+  <svg aria-hidden="true" viewBox="0 0 100 100" width="29" height="29" focusable="false"><circle cx="50" cy="50" r="46" stroke="#f2c76a" stroke-width="3"/><path d="M50 8.306 L86.108 70.847 L13.892 70.847 Z" stroke="#f2c76a" stroke-width="3"/><circle cx="50" cy="8.306" r="5" fill="#85cfff" stroke="none"/><circle cx="86.108" cy="70.847" r="5" fill="#77f2a1" stroke="none"/><circle cx="13.892" cy="70.847" r="5" fill="#ff626d" stroke="none"/><circle cx="50" cy="50" r="2.5" fill="#f2c76a" stroke="none"/></svg>
 </a>
 <div class="hero-copy reveal"><div aria-hidden="true" class="mobile-hero-brand">UBT.ca  •  Michael Eric West</div>
 <p class="eyebrow">About the author</p>
