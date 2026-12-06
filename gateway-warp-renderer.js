@@ -1,5 +1,5 @@
 /* Decorative gateway flight, not a scientific simulation.
- * The controller supplies progress for a 7,000 ms timeline and owns all timing.
+ * The controller supplies normalized progress and owns all timing.
  * Every layer keeps the clicked sigil's supplied centre as its vanishing point.
  */
 (function () {
@@ -7,6 +7,8 @@
 
   var TAU = Math.PI * 2;
   var BLACK = '#03040a';
+  // Decorative triadic light accents, not measurements or physical claims.
+  var TRIAD = ['#85cfff', '#77f2a1', '#ff7f8e'];
 
   function clamp(value, low, high) {
     return Math.max(low, Math.min(high, value));
@@ -308,6 +310,76 @@
       ctx.restore();
     }
 
+    /* A restrained triadic targeting ring around the opening lens. It remains
+       tied to the aperture, and yields to the flight instead of flashing. */
+    function paintApertureLock(p, x, y, r, extent, strength) {
+      var visibility = strength * smooth(0.055, 0.24, p) * (1 - smooth(0.43, 0.66, p));
+      if (visibility <= 0.001) return;
+      var radius = r * 1.7 + 12;
+      if (radius > extent * 1.8) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(p * 1.15);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.lineCap = 'round';
+      ctx.lineWidth = compact ? 1 : 1.4;
+      for (var sector = 0; sector < 3; sector += 1) {
+        var start = sector * TAU / 3 - Math.PI / 2;
+        ctx.strokeStyle = TRIAD[sector];
+        ctx.globalAlpha = visibility * 0.61;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, start + 0.09, start + TAU / 3 - 0.35);
+        ctx.stroke();
+        ctx.globalAlpha = visibility * 0.22;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 1.19, start + 0.18, start + TAU / 3 - 0.42);
+        ctx.stroke();
+      }
+      ctx.strokeStyle = '#f2c76a';
+      ctx.globalAlpha = visibility * 0.30;
+      ctx.beginPath();
+      for (var k = 0; k < 24; k += 1) {
+        var angle = k * TAU / 24;
+        var inner = radius * 1.09;
+        var outer = radius * (k % 4 === 0 ? 1.23 : 1.15);
+        ctx.moveTo(Math.cos(angle) * inner, Math.sin(angle) * inner);
+        ctx.lineTo(Math.cos(angle) * outer, Math.sin(angle) * outer);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    /* Three light-segmented triangular apertures pass through the tunnel in
+       perspective. No particles, large bitmaps or additional animation timers. */
+    function paintTriadTransit(p, x, y, extent, strength, settle) {
+      var visibility = strength * smooth(0.62, 0.75, p) * (1 - settle);
+      if (visibility <= 0.001) return;
+      var travel = smooth(0.61, 0.99, p);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.lineJoin = 'round';
+      for (var layer = 0; layer < 3; layer += 1) {
+        var depth = fraction(0.08 + travel * 0.92 + layer / 3);
+        var radius = Math.max(5, extent * 0.025) * Math.pow(54, depth);
+        if (radius > extent * 1.5) continue;
+        var fade = smooth(0, 0.10, depth) * (1 - smooth(0.73, 1, depth));
+        var spin = (1 - travel) * 0.42 + layer * 0.035;
+        ctx.lineWidth = Math.max(0.65, Math.min(2.1, radius * 0.008));
+        for (var side = 0; side < 3; side += 1) {
+          var a = side * TAU / 3 - Math.PI / 2 + spin;
+          var b = a + TAU / 3;
+          ctx.strokeStyle = TRIAD[side];
+          ctx.globalAlpha = visibility * fade * 0.38;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
+          ctx.lineTo(Math.cos(b) * radius, Math.sin(b) * radius);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     function draw(progress, anchor) {
       if (disposed) return;
       ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -340,7 +412,9 @@
       ctx.globalAlpha = 1;
       paintStars(p, x, y, extent, r, opening, flight);
       paintWell(p, x, y, r, well);
+      paintApertureLock(p, x, y, r, extent, well);
       paintTunnel(p, x, y, extent, flight);
+      paintTriadTransit(p, x, y, extent, flight, settle);
 
       /* A soft edge vignette adds depth without moving the point of convergence. */
       var vignette = ctx.createRadialGradient(x, y, extent * 0.11, x, y, extent * 1.03);

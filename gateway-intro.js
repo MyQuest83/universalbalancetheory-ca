@@ -8,19 +8,19 @@
   'use strict';
   const WARP_MS = 7000;
   const INTRO_MS = 2800;
-  const AUTO_WARP_MS = 3200;
-  const AUTO_INTRO_MS = 1800;
+  // Automatic entry, including the return dissolve, lasts seven seconds.
+  const AUTO_WARP_MS = 4400;
+  const AUTO_INTRO_MS = 1820;
   const AUTO_QUIET_MS = 1500;
   const ALIGN_MS = 1250;
   const RETURN_MS = 780;
+  const DISMISS_MS = 180;
   const QUIET_WARP_MS = 240; // Reduced-motion users should not wait through a motionless seven-second warp.
   const TAU = Math.PI * 2;
   const gate = document.getElementById('introGate');
   const canvas = document.getElementById('gatewayWarp');
-  const skipWarp = document.getElementById('skipWarp');
-  const skipIntro = document.getElementById('skipIntro');
   const triggers = [...document.querySelectorAll('[data-intro-trigger]')];
-  if (!gate || !skipWarp || !skipIntro || !triggers.length) return;
+  if (!gate || !triggers.length) return;
 
   // An explicit internal home link skips the long entry and does not emit an entry event.
   // The fragment is only a navigation hint, not an identifier, and is consumed immediately.
@@ -55,6 +55,7 @@
   let returningFromHidden = false;
   let postIntroFrame = 0;
   let resumeArrivalWhenVisible = false;
+  const heldDismissKeys = new Set();
 
   function motionIsPaused() {
     return motionQuery.matches || document.documentElement.classList.contains('motion-paused') || document.body.classList.contains('motion-paused');
@@ -454,6 +455,8 @@
       resumeArrivalWhenVisible = false;
       const field = homeFields.get(lastTrigger);
       if (field) schedulePostIntroArrival(field);
+      // Do not steal a choice made while the restored document was visible.
+      if (!document.activeElement || document.activeElement === document.body || document.activeElement === gate) focus(lastTrigger);
     } else homeFields.forEach(field => {
       if (field.mode === 'parked') field.resume(performance.now());
     });
@@ -463,15 +466,15 @@
     clearWork();
     releaseRenderer();
     if (introField) introField.hide();
-    gate.classList.remove('on', 'hide', 'warping', 'quiet-intro', 'arriving', 'aligning');
+    gate.classList.remove('on', 'hide', 'warping', 'quiet-intro', 'arriving', 'aligning', 'dismissed');
     document.body.classList.remove('intro-open');
     inertStates.forEach(([node, value]) => { node.inert = value; });
     inertStates = [];
     setPhase('idle');
+    if (restoreFocus && !document.hidden) focus(lastTrigger);
     gate.setAttribute('aria-hidden', 'true');
     gate.setAttribute('aria-labelledby', 'introTitle');
-    gate.setAttribute('aria-describedby', 'introSubtitle');
-    if (restoreFocus && !document.hidden) focus(lastTrigger);
+    gate.setAttribute('aria-describedby', 'introSubtitle gatewayDismissHint');
     const field = homeFields.get(lastTrigger);
     if (field) {
       if (!restoreFocus || document.hidden) {
@@ -493,8 +496,14 @@
     document.dispatchEvent(new Event('ubt:gateway-return'));
   }
 
-  function closeIntro() {
-    if (phase === 'idle' || phase === 'closing') return;
+  function closeIntro(dismissed = false) {
+    if (phase === 'idle') return;
+    // Repeated taps during either dissolve remain on the overlay. A visitor
+    // can immediately finish a natural dissolve without activating home below.
+    if (phase === 'closing') {
+      if (dismissed) finish();
+      return;
+    }
     const previousPhase = phase;
     if (phase === 'intro') {
       const copy = gate.querySelector('.intro-copy');
@@ -508,8 +517,9 @@
     clearWork();
     setPhase('closing');
     gate.classList.add('hide');
+    if (dismissed) gate.classList.add('dismissed');
     if (previousPhase === 'aligning') gate.classList.remove('aligning');
-    phaseTimer = setTimeout(finish, quiet ? 0 : RETURN_MS);
+    phaseTimer = setTimeout(finish, quiet ? 0 : (dismissed ? DISMISS_MS : RETURN_MS));
   }
 
   function beginNormalIntro() {
@@ -523,8 +533,8 @@
     gate.classList.remove('warping', 'aligning');
     gate.classList.add('arriving');
     gate.setAttribute('aria-labelledby', 'introTitle');
-    gate.setAttribute('aria-describedby', 'introSubtitle');
-    focus(skipIntro);
+    gate.setAttribute('aria-describedby', 'introSubtitle gatewayDismissHint');
+    focus(gate);
     if (introField) introField.hide(); // intro text and logo outline only
     phaseTimer = setTimeout(closeIntro, automaticRun ? (quiet ? AUTO_QUIET_MS : AUTO_INTRO_MS) : INTRO_MS);
   }
@@ -608,10 +618,10 @@
     gate.classList.add('on', 'warping', 'aligning');
     gate.classList.toggle('quiet-intro', quiet);
     gate.setAttribute('aria-labelledby', 'warpTitle');
-    gate.setAttribute('aria-describedby', 'warpDescription');
+    gate.setAttribute('aria-describedby', 'warpDescription gatewayDismissHint');
     gate.setAttribute('aria-hidden', 'false');
     document.body.classList.add('intro-open');
-    focus(skipWarp);
+    focus(gate);
     const field = homeFields.get(lastTrigger);
     if (automaticRun) {
       beginWarp();
@@ -640,16 +650,41 @@
   }
 
   triggers.forEach(trigger => trigger.addEventListener('click', playIntro));
-  skipWarp.addEventListener('click', closeIntro);
-  skipIntro.addEventListener('click', closeIntro);
-  document.addEventListener('keydown', event => {
+  // A real click (including synthesized touch clicks), rather than pointerdown,
+  // consumes the entire gesture before returning the underlying page.
+  gate.addEventListener('click', event => {
     if (phase === 'idle') return;
-    if (event.key === 'Escape') { event.preventDefault(); closeIntro(); }
-    else if (event.key === 'Tab') {
+    event.preventDefault();
+    event.stopPropagation();
+    closeIntro(true);
+  });
+  document.addEventListener('keydown', event => {
+    if (phase === 'idle') {
+      // Do not reactivate the focused replay trigger with a held dismiss key.
+      if (event.repeat && heldDismissKeys.has(event.key)) {
+        event.preventDefault();
+        event.stopPropagation();
+      } else heldDismissKeys.delete(event.key);
+      return;
+    }
+    if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
       event.preventDefault();
-      focus(gate.classList.contains('warping') ? skipWarp : skipIntro);
+      event.stopPropagation();
+      heldDismissKeys.add(event.key);
+      // A key that opened the replay may still be held; wait for a fresh press.
+      if (!event.repeat) closeIntro(true);
+    } else if (event.key === 'Tab') {
+      event.preventDefault();
+      focus(gate);
     }
   });
+  document.addEventListener('keyup', event => {
+    if (heldDismissKeys.delete(event.key)) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  });
+  window.addEventListener('blur', () => heldDismissKeys.clear());
   window.addEventListener('resize', () => {
     fields.forEach(field => field.measure());
     if (phase !== 'warp' && phase !== 'aligning') return;

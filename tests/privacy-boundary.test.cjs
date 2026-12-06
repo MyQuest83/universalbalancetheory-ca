@@ -28,9 +28,27 @@ test('Site scripts do not persist colour history or visitor identities', () => {
 });
 
 test('Reviewed CSS does not import a third-party asset', () => {
-  for (const p of ['styles.css','gateway.css','gateway-intro.css','links-page.css','visitor-counter.css','usability.css']) {
+  for (const p of ['styles.css','gateway.css','gateway-intro.css','links-page.css','visitor-counter.css','usability.css','nav-portals.css','home-warp.css']) {
     const s=read(p);
     assert.doesNotMatch(s, /@import\s+url\(\s*['"]?https?:|url\(\s*['"]?https?:/i, p);
+  }
+});
+
+test('All decorative animation modules remain local, without persistent identity or requests', () => {
+  for (const name of ['gateway-intro.js','gateway-warp-renderer.js','nav-portals.js','home-warp.js']) {
+    const code = read(name);
+    assert.doesNotMatch(code, /\b(?:localStorage|sessionStorage|indexedDB|XMLHttpRequest|WebSocket)\b|\bdocument\.cookie\b|\b(?:fetch|sendBeacon)\s*\(/i, name);
+  }
+});
+
+test('Primary navigation uses a common version of the portal and home-warp assets', () => {
+  for (const asset of ['nav-portals.css','nav-portals.js','home-warp.css','home-warp.js']) {
+    const versions = new Set();
+    for (const p of pages) {
+      const match = read(p).match(new RegExp(asset.replace('.', '\\.') + '\\?v=([^"\\s]+)'));
+      if (match) versions.add(match[1]);
+    }
+    assert.equal(versions.size, 1, asset + ' cache-version consistency');
   }
 });
 
