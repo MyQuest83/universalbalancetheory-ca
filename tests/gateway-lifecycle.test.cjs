@@ -532,3 +532,56 @@ test('Gateway visual renderer keeps finite bounded geometry and original RGB acc
   }
   for (const color of ['#85cfff','#77f2a1','#ff7f8e']) assert.ok(colors.has(color),'triad accent: '+color);
 });
+
+test('Cinematic gateway layers remain reproducible, bounded, and anchored through flight', () => {
+  const rendererSource = fs.readFileSync(path.join(__dirname, '..', 'gateway-warp-renderer.js'), 'utf8');
+  const window = {};
+  vm.runInNewContext(rendererSource, {window});
+  let trace = [], depth = 0, methods = 0;
+  const calls = (name, args) => {
+    assert.ok(args.every(Number.isFinite), 'finite canvas geometry in ' + name);
+    trace.push([name, ...args]); methods++;
+  };
+  const gradient = name => (...args) => {
+    calls(name, args);
+    return {addColorStop(offset,color){assert.ok(offset >= 0 && offset <= 1); trace.push(['stop',offset,color]);}};
+  };
+  const ctx = new Proxy({
+    createRadialGradient:gradient('radial'), createLinearGradient:gradient('linear'),
+    save(){depth++;calls('save',[]);},
+    restore(){assert.ok(depth > 0);depth--;calls('restore',[]);}
+  }, {
+    set(obj,key,value){
+      if (key === 'globalAlpha') assert.ok(Number.isFinite(value) && value >= 0 && value <= 1);
+      if (key === 'lineWidth') assert.ok(Number.isFinite(value) && value > 0);
+      trace.push([key, typeof value === 'object' ? 'gradient' : value]);
+      obj[key]=value;return true;
+    },
+    get(obj,key){return key in obj ? obj[key] : (...args) => calls(key,args);}
+  });
+  const canvas = {width:1,height:1,getContext:()=>ctx};
+  const warp = window.createUBTWarp(canvas);
+  for (const [w,h,dpr] of [[390,844,3],[844,390,3],[1440,900,2],[1,1,4],[7680,4320,4]]) {
+    warp.resize(w,h,dpr);
+    assert.ok(canvas.width*canvas.height < 2806000, 'bounded drawing buffer');
+    const anchor = {x:w*.31,y:h*.42,radius:Math.min(w,h)*.19};
+    const render = progress => {
+      trace = []; methods = 0;
+      warp.draw(progress,anchor);
+      assert.equal(depth,0,'balanced canvas state');
+      assert.ok(methods < 4500,'bounded per-frame methods');
+      return trace;
+    };
+    const first = render(.79);
+    assert.ok(first.some(entry => entry[0] === 'translate' && entry[1] === anchor.x && entry[2] === anchor.y));
+    render(.26); render(.95);
+    assert.deepEqual(render(.79),first,'frame history must not affect camera/lighting');
+    const final = render(1);
+    const lastFill = final.findLastIndex(entry => entry[0] === 'fillRect');
+    assert.deepEqual(final[lastFill],['fillRect',0,0,w,h]);
+    assert.deepEqual(final[lastFill-1],['fillStyle','#03040a'],'final frame matches intro ground');
+    assert.deepEqual(final[lastFill-2],['globalAlpha',1]);
+  }
+  warp.dispose(); trace=[]; warp.draw(.5,{x:10,y:10,radius:4});
+  assert.equal(trace.length,0,'disposed renderer draws nothing');
+});

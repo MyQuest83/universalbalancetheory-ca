@@ -83,6 +83,12 @@ test('Quick home warp accepts tap anywhere or keyboard and keeps pending navigat
   }
   const b=scene();b.click();b.setReduced(true);assert.equal(b.navigation.length,1);assert.equal(b.overlay.dataset.mode,'waiting');
 });
+test('Triadic home lens is decorative, 380ms, and absent in reduced motion',()=>{
+  const css=read('home-warp.css');
+  assert.match(css,/\[data-mode="depart"\]::after\s*\{[^}]*pointer-events:none;[^}]*animation:ubtLensFold 380ms/s);
+  assert.match(css,/@media \(prefers-reduced-motion: reduce\)[\s\S]*?\[data-mode="depart"\]::after\s*\{[^}]*display:none;[^}]*animation:none;/);
+  assert.doesNotMatch(css,/@import|url\(/i);
+});
 test('Home controls use real links, local assets and no visitor identity mechanism',()=>{
   for(const file of ['luna','aria','shadow','links','evidence','michael','trigon-challenge','ai-index']){
     const html=read(file+'.html');assert.match(html,/href="index\.html#home-return" data-home-warp/);
