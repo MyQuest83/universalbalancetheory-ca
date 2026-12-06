@@ -86,6 +86,39 @@
       compact = width < 600;
     }
 
+    /* Two broad, soft clouds establish a cinematic colour grade without a
+       full-screen blur pass. Both share the sigil's vanishing point and fade
+       naturally into the tunnel; no particles or raster assets are allocated. */
+    function paintAtmosphere(p, x, y, extent, opening, flight, settle) {
+      var light = opening * (1 - settle);
+      if (light <= 0.001) return;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(-0.24 + smooth(0.24, 0.8, p) * 0.19);
+      ctx.globalCompositeOperation = 'screen';
+      ctx.scale(1, 0.49 + flight * 0.42);
+      var span = extent * (0.75 + 0.38 * flight);
+      var warm = ctx.createRadialGradient(-span * 0.23, 0, 0, -span * 0.23, 0, span * 0.65);
+      warm.addColorStop(0, 'rgba(141,69,49,.13)');
+      warm.addColorStop(0.38, 'rgba(117,42,85,.085)');
+      warm.addColorStop(1, 'rgba(40,16,48,0)');
+      ctx.fillStyle = warm;
+      ctx.globalAlpha = light * (1 - flight * 0.52);
+      ctx.beginPath();
+      ctx.arc(-span * 0.23, 0, span * 0.65, 0, TAU);
+      ctx.fill();
+      var cool = ctx.createRadialGradient(span * 0.18, 0, 0, span * 0.18, 0, span * 0.76);
+      cool.addColorStop(0, 'rgba(63,119,187,.14)');
+      cool.addColorStop(0.40, 'rgba(29,71,132,.12)');
+      cool.addColorStop(1, 'rgba(14,25,62,0)');
+      ctx.fillStyle = cool;
+      ctx.globalAlpha = light * (0.7 + flight * 0.3);
+      ctx.beginPath();
+      ctx.arc(span * 0.18, 0, span * 0.76, 0, TAU);
+      ctx.fill();
+      ctx.restore();
+    }
+
     function paintStars(p, x, y, extent, radius, opening, flight) {
       var count = compact ? 350 : stars.length;
       var unit = Math.max(180, Math.min(width, height) * 0.63);
@@ -148,13 +181,15 @@
 
       /* A flattened, textured disc provides depth behind the spherical lens. */
       ctx.save();
-      ctx.rotate(-0.16 + 0.055 * Math.sin(p * 2.6));
-      ctx.scale(1, 0.245 + 0.025 * Math.sin(p * 2));
+      var bank = -0.24 + 0.12 * smooth(0.13, 0.60, p);
+      var tilt = 0.24 + 0.075 * smooth(0.20, 0.66, p);
+      ctx.rotate(bank);
+      ctx.scale(1, tilt);
       var disc = ctx.createRadialGradient(0, 0, r * 0.72, 0, 0, r * 4.5);
       disc.addColorStop(0, 'rgba(255,217,137,0)');
-      disc.addColorStop(0.09, 'rgba(255,226,158,.75)');
-      disc.addColorStop(0.18, 'rgba(255,181,73,.48)');
-      disc.addColorStop(0.35, 'rgba(222,119,38,.25)');
+      disc.addColorStop(0.09, 'rgba(255,235,190,.88)');
+      disc.addColorStop(0.18, 'rgba(255,181,73,.60)');
+      disc.addColorStop(0.35, 'rgba(222,119,38,.30)');
       disc.addColorStop(0.65, 'rgba(174,76,34,.075)');
       disc.addColorStop(1, 'rgba(102,64,49,0)');
       ctx.fillStyle = disc;
@@ -197,13 +232,32 @@
         }
         ctx.stroke();
       }
+      /* A directional ribbon of warm light on the disc creates a near/far
+         contrast. One graded arc, rather than many full-screen glow passes. */
+      var ribbon = ctx.createLinearGradient(-r * 3.1, -r, r * 3.1, r);
+      ribbon.addColorStop(0, 'rgba(255,245,211,.7)');
+      ribbon.addColorStop(0.28, 'rgba(255,191,94,.7)');
+      ribbon.addColorStop(0.64, 'rgba(205,105,53,.16)');
+      ribbon.addColorStop(1, 'rgba(101,177,224,.20)');
+      ctx.strokeStyle = ribbon;
+      ctx.lineWidth = Math.max(1.4, r * 0.075);
+      ctx.globalAlpha = strength * 0.54;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.71, Math.PI * 0.17, Math.PI * 1.04);
+      ctx.stroke();
+      ctx.lineWidth = Math.max(0.8, r * 0.025);
+      ctx.globalAlpha = strength * 0.86;
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 1.71, Math.PI * 0.19, Math.PI * 1.02);
+      ctx.stroke();
       ctx.restore();
 
-      var ringLight = ctx.createLinearGradient(-r, -r, r, r);
-      ringLight.addColorStop(0, '#ffe7b0');
-      ringLight.addColorStop(0.35, '#f6c375');
-      ringLight.addColorStop(0.70, '#b37443');
-      ringLight.addColorStop(1, '#87bad0');
+      var ringLight = ctx.createLinearGradient(-r, -r * 0.75, r, r * 0.75);
+      ringLight.addColorStop(0, '#fff2cb');
+      ringLight.addColorStop(0.22, '#ffd48c');
+      ringLight.addColorStop(0.57, '#e09857');
+      ringLight.addColorStop(0.80, '#9a786c');
+      ringLight.addColorStop(1, '#a9dcec');
       ctx.strokeStyle = ringLight;
       var widths = [0.30, 0.13, 0.043, 0.014];
       var alphas = [0.055, 0.12, 0.5, 0.95];
@@ -229,6 +283,14 @@
       ctx.arc(0, 0, r * 1.145, 0.13, Math.PI * 0.88);
       ctx.stroke();
 
+      /* A second, much fainter lens arc separates the hot rim from the
+         cooler far-side halo. The core itself remains completely dark. */
+      ctx.globalAlpha = strength * 0.22;
+      ctx.strokeStyle = '#91b9df';
+      ctx.lineWidth = Math.max(0.65, r * 0.013);
+      ctx.beginPath();
+      ctx.ellipse(0, -r * 0.065, r * 1.39, r * 1.19, bank, Math.PI * 1.10, Math.PI * 1.86);
+      ctx.stroke();
       ctx.globalCompositeOperation = 'source-over';
       ctx.globalAlpha = strength;
       ctx.fillStyle = '#000000';
@@ -349,32 +411,51 @@
       ctx.restore();
     }
 
-    /* Three light-segmented triangular apertures pass through the tunnel in
-       perspective. No particles, large bitmaps or additional animation timers. */
+    /* Perspective gates use one camera progression. A wider halo and a
+       sharper inner rail share the same geometry, and wrap only while faded. */
     function paintTriadTransit(p, x, y, extent, strength, settle) {
-      var visibility = strength * smooth(0.62, 0.75, p) * (1 - settle);
+      var visibility = strength * smooth(0.60, 0.72, p) * (1 - settle);
       if (visibility <= 0.001) return;
-      var travel = smooth(0.61, 0.99, p);
+      var travel = p * 0.06 + Math.pow(p, 2.65) * 2.85;
+      var count = compact ? 4 : 5;
+      var near = Math.max(4, Math.min(width, height) * 0.024);
+      var far = extent * 1.45;
+      var depthRange = Math.max(1.1, far / near);
       ctx.save();
       ctx.translate(x, y);
       ctx.globalCompositeOperation = 'screen';
       ctx.lineJoin = 'round';
-      for (var layer = 0; layer < 3; layer += 1) {
-        var depth = fraction(0.08 + travel * 0.92 + layer / 3);
-        var radius = Math.max(5, extent * 0.025) * Math.pow(54, depth);
-        if (radius > extent * 1.5) continue;
-        var fade = smooth(0, 0.10, depth) * (1 - smooth(0.73, 1, depth));
-        var spin = (1 - travel) * 0.42 + layer * 0.035;
-        ctx.lineWidth = Math.max(0.65, Math.min(2.1, radius * 0.008));
+      ctx.lineCap = 'round';
+      for (var layer = 0; layer < count; layer += 1) {
+        var depth = fraction(travel * 0.76 + layer / count);
+        var radius = near * Math.pow(depthRange, depth);
+        var fade = smooth(0, 0.12, depth) * (1 - smooth(0.80, 1, depth));
+        var spin = (1 - depth) * 0.26 + (1 - smooth(0.60, 0.98, p)) * 0.4;
+        var squash = 0.9 + depth * 0.10;
+        var rail = Math.max(0.7, Math.min(2.6, radius * 0.007));
         for (var side = 0; side < 3; side += 1) {
           var a = side * TAU / 3 - Math.PI / 2 + spin;
           var b = a + TAU / 3;
+          var ax = Math.cos(a) * radius;
+          var ay = Math.sin(a) * radius * squash;
+          var bx = Math.cos(b) * radius;
+          var by = Math.sin(b) * radius * squash;
           ctx.strokeStyle = TRIAD[side];
-          ctx.globalAlpha = visibility * fade * 0.38;
+          ctx.lineWidth = rail * 3.5;
+          ctx.globalAlpha = visibility * fade * 0.12;
           ctx.beginPath();
-          ctx.moveTo(Math.cos(a) * radius, Math.sin(a) * radius);
-          ctx.lineTo(Math.cos(b) * radius, Math.sin(b) * radius);
+          ctx.moveTo(ax, ay);
+          ctx.lineTo(bx, by);
           ctx.stroke();
+          ctx.lineWidth = rail;
+          ctx.globalAlpha = visibility * fade * (0.50 + depth * 0.23);
+          ctx.stroke();
+          /* Sparse luminous vertices establish the classic three-point motif. */
+          ctx.fillStyle = TRIAD[side];
+          ctx.globalAlpha = visibility * fade * 0.58;
+          ctx.beginPath();
+          ctx.arc(ax, ay, rail * 1.6, 0, TAU);
+          ctx.fill();
         }
       }
       ctx.restore();
@@ -410,6 +491,7 @@
       ctx.fillStyle = BLACK;
       ctx.fillRect(0, 0, width, height);
       ctx.globalAlpha = 1;
+      paintAtmosphere(p, x, y, extent, opening, flight, settle);
       paintStars(p, x, y, extent, r, opening, flight);
       paintWell(p, x, y, r, well);
       paintApertureLock(p, x, y, r, extent, well);

@@ -1,4 +1,4 @@
-/* A single soft portal pulse; never a second full gateway sequence. */
+/* A single triadic lens fold; never a second full gateway sequence. */
 .ubt-home-warp-shield {
   position: fixed;
   inset: 0;
@@ -26,6 +26,21 @@
     rgba(242,199,106,.40) 26%, rgba(5,7,17,.98) 54%, #050711 100%);
   animation:ubtReturnWarp 380ms ease-in both;
 }
+/* A small, three-colour aperture collapses into the existing dark cover.
+   Its layer is decorative and cannot intercept the full-screen dismiss gesture. */
+.ubt-home-warp-shield[data-mode="depart"]::after {
+  content:"";
+  position:absolute;
+  top:50%; left:50%; width:65vmin; aspect-ratio:1;
+  pointer-events:none;
+  border-radius:50%;
+  background:conic-gradient(from -60deg,
+    #85cfff 0 19%,#e7c67e 27%,#77f2a1 33% 52%,#e7c67e 60%,
+    #ff626d 66% 85%,#e7c67e 93%,#85cfff 100%);
+  -webkit-mask-image:radial-gradient(circle,transparent 55%,#000 56% 58%,transparent 59% 66%,#000 67% 68%,transparent 69%);
+  mask-image:radial-gradient(circle,transparent 55%,#000 56% 58%,transparent 59% 66%,#000 67% 68%,transparent 69%);
+  animation:ubtLensFold 380ms cubic-bezier(.42,0,.45,1) both;
+}
 .ubt-home-warp-shield[data-mode="waiting"] {
   background:#050711;
   cursor:wait;
@@ -35,6 +50,12 @@
   65% { opacity: .88; transform: scale(1.12); }
   100% { opacity: 1; transform: scale(1); background: #050711; }
 }
+@keyframes ubtLensFold {
+  0% { opacity:0; transform:translate(-50%,-50%) scale(1.75) rotate(-26deg); }
+  42% { opacity:.76; transform:translate(-50%,-50%) scale(.9) rotate(-8deg); }
+  100% { opacity:0; transform:translate(-50%,-50%) scale(.06) rotate(12deg); }
+}
 @media (prefers-reduced-motion: reduce) {
   .ubt-home-warp-shield[data-mode="depart"]::before { animation:none; }
+  .ubt-home-warp-shield[data-mode="depart"]::after { display:none; animation:none; }
 }

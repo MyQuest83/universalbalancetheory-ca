@@ -1,16 +1,23 @@
-/* UBT sci-fi room portals: 1100ms approach, 700ms thematic ignition,
-   1200ms landing. The script supplies the same durations to these tracks. */
+/* UBT cinematic room portals: 1100ms approach, 700ms thematic ignition,
+   1200ms landing. Departure and arrival share a visual endpoint. The fixed
+   timer values still come from the controller; every new layer is decorative. */
 html[data-ubt-arrival]::before {
   content:""; position:fixed; inset:0; z-index:2147483644;
   background:#050711; pointer-events:none;
 }
 .ubt-portal-overlay {
-  --portal-accent:#f2c76a; --portal-dx:0px; --portal-dy:0px; --portal-start:.08;
+  --portal-accent:#f2c76a; --portal-depth:#725739; --portal-dx:0px; --portal-dy:0px; --portal-start:.08;
   --portal-zoom-ms:1100ms; --portal-flair-ms:700ms; --portal-arrival-ms:1200ms;
   position:fixed; inset:0; z-index:2147483645; isolation:isolate;
   overflow:hidden; touch-action:none; color:var(--portal-accent);
   font-family:system-ui,sans-serif; cursor:pointer; outline:none;
 }
+/* Every room has its own lighting palette, not just a recoloured icon. */
+.ubt-portal-overlay[data-portal="trigon"] { --portal-depth:#6c83be; }
+.ubt-portal-overlay[data-portal="luna"] { --portal-depth:#5255a0; }
+.ubt-portal-overlay[data-portal="aria"] { --portal-depth:#137d6d; }
+.ubt-portal-overlay[data-portal="shadow"] { --portal-depth:#773040; }
+.ubt-portal-overlay[data-portal="links"] { --portal-depth:#875c37; }
 .ubt-portal-overlay:focus-visible {
   box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--portal-accent) 45%,transparent);
 }
@@ -22,17 +29,22 @@ html[data-ubt-arrival]::before {
 }
 .portal-field {
   position:absolute; inset:-20%; pointer-events:none;
-  background:radial-gradient(ellipse at center, color-mix(in srgb,var(--portal-accent) 20%,transparent) 0%,transparent 34%),
-    repeating-radial-gradient(ellipse at center,transparent 0 5.8%,color-mix(in srgb,var(--portal-accent) 10%,transparent) 6% 6.15%,transparent 6.4% 11.6%);
+  background:
+    radial-gradient(ellipse at 50% 49%,color-mix(in srgb,var(--portal-accent) 14%,transparent) 0%,transparent 30%),
+    radial-gradient(ellipse at 38% 44%,color-mix(in srgb,var(--portal-depth) 30%,transparent) 0%,transparent 42%),
+    radial-gradient(ellipse at 62% 56%,color-mix(in srgb,var(--portal-depth) 26%,transparent) 0%,transparent 42%),
+    radial-gradient(ellipse at center,transparent 20%,color-mix(in srgb,var(--portal-accent) 12%,transparent) 21%,transparent 36%,#050711cc 80%);
+  /* Two static painted light sources; only opacity and transform move. */
   opacity:.8;
 }
 .portal-tunnel {
   position:absolute; inset:-30%; pointer-events:none;
   background:repeating-conic-gradient(from 8deg at center,transparent 0deg 7deg,
-    color-mix(in srgb,var(--portal-accent) 20%,transparent) 7deg 7.35deg,transparent 7.5deg 19deg);
+    color-mix(in srgb,var(--portal-accent) 16%,transparent) 7deg 7.28deg,
+    transparent 7.5deg 11deg,color-mix(in srgb,var(--portal-depth) 25%,transparent) 11deg 11.7deg,transparent 12deg 19deg);
   -webkit-mask-image:radial-gradient(ellipse at center,transparent 0 14%,#000 42%,transparent 73%);
   mask-image:radial-gradient(ellipse at center,transparent 0 14%,#000 42%,transparent 73%);
-  opacity:.7; transform:scale(1.35);
+  opacity:.7; transform:scale(1.35) rotate(0deg);
 }
 .ubt-portal-overlay[data-mode="depart"] .portal-field {
   animation:portal-field-in var(--portal-zoom-ms) cubic-bezier(.2,.7,.2,1) both,
@@ -45,10 +57,26 @@ html[data-ubt-arrival]::before {
 .portal-stage {
   position:absolute; inset:0; display:grid; place-items:center; pointer-events:none;
 }
+/* The world is a single finite inline-SVG composition with far and near
+   silhouettes. It sits behind the icon and readable HUD. The two timing
+   tracks align with the final arrival frame instead of jumping on load. */
+.portal-world {
+  position:absolute; width:clamp(235px,76vmin,620px); aspect-ratio:1;
+  overflow:visible; pointer-events:none; opacity:.9; transform:scale(1.03);
+}
+.portal-world-near { transform-origin:160px 160px; opacity:.92; }
+.ubt-portal-overlay[data-mode="depart"] .portal-world {
+  animation:portal-world-in var(--portal-zoom-ms) cubic-bezier(.22,.75,.24,1) both,
+    portal-world-ignite var(--portal-flair-ms) var(--portal-zoom-ms) ease-out forwards;
+}
+.ubt-portal-overlay[data-mode="depart"] .portal-world-near {
+  animation:portal-near-reveal var(--portal-flair-ms) var(--portal-zoom-ms) cubic-bezier(.16,.76,.26,1) both;
+}
 .portal-glyph {
   width:clamp(106px,26vmin,238px); aspect-ratio:1; display:grid; place-items:center;
   color:var(--portal-accent);
-  filter:drop-shadow(0 0 15px color-mix(in srgb,var(--portal-accent) 65%,transparent));
+  filter:drop-shadow(0 0 5px color-mix(in srgb,var(--portal-accent) 70%,transparent))
+    drop-shadow(0 0 16px color-mix(in srgb,var(--portal-accent) 45%,transparent));
 }
 .portal-glyph svg { width:100%; height:100%; overflow:visible; }
 .ubt-portal-overlay[data-mode="depart"] .portal-glyph {
@@ -62,8 +90,8 @@ html[data-ubt-arrival]::before {
   filter:drop-shadow(0 0 10px color-mix(in srgb,var(--portal-accent) 48%,transparent));
 }
 .portal-hud {
-  width:clamp(235px,76vmin,660px); opacity:.62;
-  filter:drop-shadow(0 0 7px color-mix(in srgb,var(--portal-accent) 42%,transparent));
+  width:clamp(235px,76vmin,660px); opacity:.4;
+  filter:drop-shadow(0 0 5px color-mix(in srgb,var(--portal-accent) 30%,transparent));
 }
 .ubt-portal-overlay[data-mode="depart"] .portal-detail {
   animation:portal-detail-in var(--portal-flair-ms) var(--portal-zoom-ms) cubic-bezier(.15,.75,.2,1) both;
@@ -75,7 +103,7 @@ html[data-ubt-arrival]::before {
 .portal-caption {
   position:absolute; top:calc(50% + clamp(120px,39vmin,345px)); display:grid; gap:8px;
   text-align:center; font-size:clamp(11px,1.7vmin,16px); font-weight:650; letter-spacing:.35em;
-  text-transform:uppercase; color:var(--portal-accent); text-shadow:0 0 12px currentColor;
+  text-transform:uppercase; color:var(--portal-accent); text-shadow:0 0 12px currentColor,0 1px 8px #050711;
   max-width:100%; padding:0 12px;
 }
 .portal-caption small { font:500 clamp(8px,1.15vmin,11px)/1.3 monospace; letter-spacing:.17em; opacity:.8; }
@@ -124,10 +152,13 @@ html[data-ubt-arrival]::before {
 @keyframes portal-night { 0%{opacity:0} 70%{opacity:.94} 100%{opacity:1} }
 @keyframes portal-field-in { 0%{opacity:0;transform:scale(.28)} 100%{opacity:.6;transform:scale(1)} }
 @keyframes portal-field-flair { 0%{opacity:.6;transform:scale(1)} 50%{opacity:.92;transform:scale(1.18)} 100%{opacity:.8;transform:scale(1.1)} }
-@keyframes portal-tunnel-in { 0%,25%{opacity:0;transform:scale(.7)} 100%{opacity:.4;transform:scale(1)} }
-@keyframes portal-tunnel-flair { 0%{opacity:.4;transform:scale(1)} 50%{opacity:.8;transform:scale(1.18)} 100%{opacity:.7;transform:scale(1.35)} }
-@keyframes portal-hud-in { 0%,26%{opacity:0;transform:rotate(-32deg) scale(.62)} 100%{opacity:.4;transform:rotate(-12deg) scale(.92)} }
-@keyframes portal-hud-lock { 0%{opacity:.4;transform:rotate(-12deg) scale(.92)} 60%{opacity:.85;transform:rotate(3deg) scale(1.03)} 100%{opacity:.62;transform:rotate(0) scale(1)} }
+@keyframes portal-tunnel-in { 0%,25%{opacity:0;transform:scale(.7) rotate(-7deg)} 100%{opacity:.35;transform:scale(1) rotate(-3deg)} }
+@keyframes portal-tunnel-flair { 0%{opacity:.35;transform:scale(1) rotate(-3deg)} 50%{opacity:.74;transform:scale(1.18) rotate(-1deg)} 100%{opacity:.7;transform:scale(1.35) rotate(0deg)} }
+@keyframes portal-world-in { 0%,18%{opacity:0;transform:scale(.38) rotate(-5deg)} 100%{opacity:.42;transform:scale(.92) rotate(-2deg)} }
+@keyframes portal-world-ignite { 0%{opacity:.42;transform:scale(.92) rotate(-2deg)} 70%{opacity:.94;transform:scale(1.065) rotate(.3deg)} 100%{opacity:.9;transform:scale(1.03) rotate(0deg)} }
+@keyframes portal-near-reveal { 0%{opacity:.12;transform:scale(.89)} 100%{opacity:.92;transform:scale(1)} }
+@keyframes portal-hud-in { 0%,26%{opacity:0;transform:rotate(-24deg) scale(.65)} 100%{opacity:.28;transform:rotate(-8deg) scale(.92)} }
+@keyframes portal-hud-lock { 0%{opacity:.28;transform:rotate(-8deg) scale(.92)} 60%{opacity:.5;transform:rotate(2deg) scale(1.03)} 100%{opacity:.4;transform:rotate(0) scale(1)} }
 @keyframes portal-zoom { 0%{transform:translate3d(var(--portal-dx),var(--portal-dy),0) scale(var(--portal-start));opacity:.95} 100%{transform:translate3d(0,0,0) scale(1);opacity:1} }
 @keyframes portal-glyph-flair { 0%{transform:scale(1)} 43%{transform:scale(1.14);color:#f5f0e8} 100%{transform:scale(1);color:var(--portal-accent)} }
 @keyframes portal-detail-in { 0%{opacity:0;transform:scale(.55)} 55%{opacity:1;transform:scale(1.05)} 100%{opacity:.78;transform:scale(1)} }
@@ -141,10 +172,11 @@ html[data-ubt-arrival]::before {
 @keyframes portal-sparks { from{transform:scale(.7);opacity:1} to{transform:scale(1.22);opacity:.3} }
 @keyframes portal-links { 0%{transform:rotate(75deg) scale(.7);opacity:.4} 100%{transform:rotate(0) scale(1);opacity:1} }
 @keyframes portal-land { 0%,8%{opacity:1} 100%{opacity:0} }
-@keyframes portal-land-stage { 0%{transform:scale(1)} 100%{transform:scale(4.2)} }
+@keyframes portal-land-stage { 0%{transform:scale(1)} 28%{transform:scale(1.12)} 100%{transform:scale(4.2)} }
 @keyframes portal-land-field { 0%{opacity:.8;transform:scale(1.1)} 100%{opacity:0;transform:scale(2.4)} }
-@keyframes portal-land-tunnel { 0%{opacity:.7;transform:scale(1.35)} 100%{opacity:0;transform:scale(2.7)} }
+@keyframes portal-land-tunnel { 0%{opacity:.7;transform:scale(1.35) rotate(0deg)} 100%{opacity:0;transform:scale(2.7) rotate(3deg)} }
 @media (max-height:500px) {
+  .portal-world { width:55vmin; }
   .portal-hud { width:55vmin; }
   .portal-detail { width:47vmin; }
   .portal-glyph { width:23vmin; }
