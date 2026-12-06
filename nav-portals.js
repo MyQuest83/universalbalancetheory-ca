@@ -2,32 +2,32 @@
    carries the entrance effect across documents. No tracking or storage. */
 (() => {
   'use strict';
-  const ZOOM_MS = 2000;
-  const FLAIR_MS = 1000;
-  const ARRIVAL_MS = 2000;
+  const ZOOM_MS = 1100;
+  const FLAIR_MS = 700;
+  const ARRIVAL_MS = 1200;
   const themes = {
     trigon: {
-      page: 'trigon-challenge.html', label: 'Trigon', colour: '#f2c76a',
+      page: 'trigon-challenge.html', label: 'Trigon', channel: 'TRIAD • COORDINATES ALIGNED', colour: '#f2c76a',
       icon: '<path d="M12 3 22 21H2Z"/><path d="m12 9 4 8H8Z"/>',
       detail: '<g class="portal-orbit"><circle cx="160" cy="160" r="130"/><circle cx="160" cy="160" r="113" stroke-dasharray="3 8"/><path d="M160 30 273 225H47Z"/><path d="M160 290 47 95H273Z" opacity=".5"/><circle class="portal-blue" cx="160" cy="30" r="6"/><circle class="portal-green" cx="273" cy="225" r="6"/><circle class="portal-red" cx="47" cy="225" r="6"/></g>'
     },
     luna: {
-      page: 'luna.html', label: 'Luna', colour: '#9acbff',
+      page: 'luna.html', label: 'Luna', channel: 'LUNAR • ORBITAL TRANSIT', colour: '#9acbff',
       icon: '<path d="M20.7 13A9 9 0 0 1 11 3.3 9 9 0 1 0 20.7 13Z"/>',
       detail: '<g class="portal-orbit"><ellipse cx="160" cy="160" rx="143" ry="72" transform="rotate(-27 160 160)"/><circle cx="160" cy="160" r="128" stroke-dasharray="2 11"/><path d="M60 92v16m-8-8h16M260 216v20m-10-10h20M218 48v10m-5-5h10M92 251v14m-7-7h14"/><circle fill="currentColor" cx="280" cy="91" r="4"/><circle fill="currentColor" cx="44" cy="217" r="3"/></g>'
     },
     aria: {
-      page: 'aria.html', label: 'Aria', colour: '#77f2a1',
+      page: 'aria.html', label: 'Aria', channel: 'HOLO-LAB • SCAN COMPLETE', colour: '#77f2a1',
       icon: '<path d="M9 3h6M10 3v7L4 20h16l-6-10V3M7 15h10"/>',
       detail: '<g class="portal-circuit"><path d="M28 70h47l38 38M292 70h-47l-38 38M28 250h47l38-38M292 250h-47l-38-38M160 18v56M160 302v-56"/><path d="M45 124v72l36 36m194-108v72l-36 36" stroke-dasharray="5 5"/><rect x="23" y="65" width="10" height="10"/><rect x="287" y="65" width="10" height="10"/><rect x="23" y="245" width="10" height="10"/><rect x="287" y="245" width="10" height="10"/><circle class="portal-bubble" cx="143" cy="180" r="6"/><circle class="portal-bubble portal-bubble-2" cx="169" cy="164" r="4"/><circle class="portal-bubble portal-bubble-3" cx="184" cy="190" r="5"/><path class="portal-scan" d="M44 160H276"/></g>'
     },
     shadow: {
-      page: 'shadow.html', label: 'Shadow', colour: '#ff626d',
+      page: 'shadow.html', label: 'Shadow', channel: 'AEGIS • CHANNEL SECURED', colour: '#ff626d',
       icon: '<path d="m12 3 8 4v6c0 4-8 8-8 8s-8-4-8-8V7Z"/><path d="m9 12 2 2 4-4"/>',
       detail: '<g class="portal-shield"><path d="M160 17 280 68v86c0 85-120 149-120 149S40 239 40 154V68Z"/><path d="M160 41 258 84v70c0 66-98 120-98 120S62 220 62 154V84Z" stroke-dasharray="8 5"/><path d="M160 17v42M40 68l34 25M280 68l-34 25M40 154l35 4M280 154l-35 4M160 303v-47"/><path class="portal-sparks" d="m22 103 10 15m266-15-10 15M21 217l19-9m259 9-19-9M106 29l9 18m99-18-9 18"/></g>'
     },
     links: {
-      page: 'links.html', label: 'Links', colour: '#f2c76a',
+      page: 'links.html', label: 'Links', channel: 'NEXUS • NETWORK LINKED', colour: '#f2c76a',
       icon: '<path d="m10 13 4-4m-6 6-1 1a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m0 6a4 4 0 0 1 6 0l-5 5a4 4 0 0 1-6 0"/>',
       detail: '<g class="portal-network"><ellipse cx="160" cy="160" rx="129" ry="74" transform="rotate(-37 160 160)"/><ellipse cx="160" cy="160" rx="129" ry="74" transform="rotate(37 160 160)"/><path d="M160 29v37M160 291v-37M29 160h37M291 160h-37M69 69l26 26M251 251l-26-26M69 251l26-26M251 69l-26 26"/><circle cx="160" cy="29" r="5"/><circle cx="160" cy="291" r="5"/><circle cx="29" cy="160" r="5"/><circle cx="291" cy="160" r="5"/><circle cx="69" cy="69" r="4"/><circle cx="251" cy="251" r="4"/><circle cx="69" cy="251" r="4"/><circle cx="251" cy="69" r="4"/></g>'
     }
@@ -63,21 +63,24 @@
     focusBefore = null;
   }
 
+  // Keep a protective overlay during document loading. A second click must
+  // never route twice or hit a control underneath the transition.
+  function navigate(animated) {
+    if (!active || active.committed) return;
+    active.committed = true;
+    const destination = new URL(active.destination.href);
+    if (animated) destination.hash = 'ubt-arrive-' + active.key;
+    if (!animated) active.overlay.dataset.mode = 'waiting';
+    window.clearTimeout(timer);
+    // A stalled/failed navigation must not leave the current page inert forever.
+    timer = window.setTimeout(() => cleanup(true), 10000);
+    try { window.location.assign(destination.href); } catch (_) { cleanup(true); }
+  }
+
   function finish() {
     if (!active) return;
-    if (active.mode === 'depart') {
-      if (active.committed) return;
-      active.committed = true;
-      const destination = new URL(active.destination.href);
-      destination.hash = 'ubt-arrive-' + active.key;
-      window.clearTimeout(timer);
-      const button = active.overlay.querySelector('.portal-skip');
-      button.disabled = true;
-      button.textContent = 'Opening page…';
-      // A stalled/failed navigation must not leave the current page inert forever.
-      timer = window.setTimeout(() => cleanup(true), 10000);
-      try { window.location.assign(destination.href); } catch (_) { cleanup(true); }
-    } else {
+    if (active.mode === 'depart') navigate(true);
+    else {
       cleanup(false);
       const heading = document.querySelector('main h1, header.hero h1, h1');
       if (heading) {
@@ -89,10 +92,12 @@
 
   function skip() {
     if (!active) { delete root.dataset.ubtArrival; return; }
-    if (active.committed) return;
-    const destination = active.mode === 'depart' ? active.destination.href : null;
-    if (destination) { cleanup(false); window.location.assign(destination); }
-    else finish();
+    if (active.mode === 'depart') {
+      // An already-issued animated navigation cannot be issued again. Stop
+      // the source animation visually while awaiting its document.
+      if (active.committed) active.overlay.dataset.mode = 'waiting';
+      else navigate(false);
+    } else finish();
   }
 
   function mount(key,mode,destination,anchor) {
@@ -104,10 +109,15 @@
     overlay.dataset.mode = mode;
     overlay.setAttribute('role','dialog');
     overlay.setAttribute('aria-modal','true');
-    overlay.setAttribute('aria-label','Entering ' + theme.label);
+    overlay.setAttribute('aria-label','Entering ' + theme.label + '. Click or tap anywhere, or press Enter, Space or Escape to skip animation.');
+    overlay.setAttribute('tabindex','0');
+    overlay.setAttribute('aria-keyshortcuts','Enter Space Escape');
     overlay.style.setProperty('--portal-accent',theme.colour);
+    overlay.style.setProperty('--portal-zoom-ms',ZOOM_MS+'ms');
+    overlay.style.setProperty('--portal-flair-ms',FLAIR_MS+'ms');
+    overlay.style.setProperty('--portal-arrival-ms',ARRIVAL_MS+'ms');
     // The markup is entirely static and selected by the fixed theme allowlist.
-    overlay.innerHTML = '<div class="portal-field" aria-hidden="true"></div><div class="portal-stage" aria-hidden="true"><svg class="portal-detail" viewBox="0 0 320 320" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">' + theme.detail + '</svg><div class="portal-glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">' + theme.icon + '</svg></div><div class="portal-caption">' + theme.label + '</div></div><button class="portal-skip" type="button">Skip transition</button>';
+    overlay.innerHTML = '<div class="portal-field" aria-hidden="true"></div><div class="portal-tunnel" aria-hidden="true"></div><div class="portal-stage" aria-hidden="true"><svg class="portal-hud" viewBox="0 0 320 320" fill="none" stroke="currentColor" stroke-width=".75"><circle cx="160" cy="160" r="153" stroke-dasharray="3 9"/><circle cx="160" cy="160" r="142" opacity=".35"/><circle cx="160" cy="160" r="98" stroke-dasharray="1 12" opacity=".65"/><path d="M160 3v18m0 278v18M3 160h18m278 0h18M57 25H25v32m238-32h32v32M25 263v32h32m206 0h32v-32"/><path class="portal-hud-arc" stroke-width="2" d="M29 120A137 137 0 0 1 120 29M291 200a137 137 0 0 1-91 91"/></svg><svg class="portal-detail" viewBox="0 0 320 320" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">' + theme.detail + '</svg><div class="portal-glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">' + theme.icon + '</svg></div><div class="portal-caption"><span>' + theme.label + '</span><small>' + theme.channel + '</small></div></div><p class="portal-hint" aria-hidden="true">Tap anywhere to skip</p><p class="portal-wait" aria-hidden="true">Opening ' + theme.label + '…</p>';
     focusBefore = document.activeElement;
     document.body.appendChild(overlay);
     active = {key,mode,destination,overlay};
@@ -126,9 +136,14 @@
       inertRecords.push([node,node.inert]);
       node.inert = true;
     }
-    const button = overlay.querySelector('.portal-skip');
-    button.addEventListener('click',skip);
-    button.focus({preventScroll:true});
+    // The opening link's click path never includes this newly mounted
+    // overlay. Dismiss on click (not pointerdown) to avoid touch click-through.
+    overlay.addEventListener('click',event => {
+      event.preventDefault();
+      event.stopPropagation();
+      skip();
+    });
+    overlay.focus({preventScroll:true});
     timer = window.setTimeout(finish, mode === 'depart' ? ZOOM_MS + FLAIR_MS : ARRIVAL_MS);
     return true;
   }
@@ -160,8 +175,14 @@
   }
   document.addEventListener('keydown',event => {
     if (!active) return;
-    if (event.key === 'Escape') { event.preventDefault(); skip(); }
-    else if (event.key === 'Tab') { event.preventDefault(); active.overlay.querySelector('.portal-skip').focus(); }
+    if (event.key === 'Escape' || event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) skip();
+    } else if (event.key === 'Tab') {
+      event.preventDefault();
+      active.overlay.focus({preventScroll:true});
+    }
   });
   const quietChange = () => { if (active && !active.committed && isQuiet()) skip(); };
   motion.addEventListener?.('change',quietChange);

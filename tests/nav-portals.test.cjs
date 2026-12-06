@@ -16,7 +16,7 @@ function scene({href='https://example.test/index.html',arrival='',route='luna',t
   function element(tagName='DIV') {
     const handlers={}, attributes={}, styles={};
     const el={tagName,inert:false,isConnected:true,dataset:{},style:{setProperty:(k,v)=>styles[k]=v},styles,
-      offsetWidth:180,clientWidth:390,clientHeight:844,
+      attributes,offsetWidth:180,clientWidth:390,clientHeight:844,
       getBoundingClientRect:()=>({left:56,top:10,width:19,height:19}),
       setAttribute:(k,v)=>attributes[k]=v,hasAttribute:k=>k in attributes,
       focus:()=>activeElement=el,addEventListener:(t,cb)=>handlers[t]=cb,
@@ -35,7 +35,7 @@ function scene({href='https://example.test/index.html',arrival='',route='luna',t
     querySelector:()=>heading,querySelectorAll:()=>[link],
     get activeElement(){return activeElement},
     addEventListener:(t,cb)=>events[t]=cb,
-    createElement(tag){const overlay=element(tag.toUpperCase());const glyph=element('DIV'),button=element('BUTTON');overlay.button=button;overlay.querySelector=q=>q==='.portal-glyph'?glyph:button;return overlay}
+    createElement(tag){const overlay=element(tag.toUpperCase());const glyph=element('DIV');overlay.querySelector=q=>q==='.portal-glyph'?glyph:null;return overlay}
   };
   activeElement=link;
   const location=new URL(href+arrival);
@@ -49,38 +49,62 @@ function scene({href='https://example.test/index.html',arrival='',route='luna',t
     get overlay(){return bodyChildren.find(e=>e.className==='ubt-portal-overlay')},
     get focused(){return activeElement},
     click(options={}){let prevented=false;link.emit('click',{button:0,preventDefault(){prevented=true},...options});return prevented},
-    key(key){let prevented=false;events.keydown({key,preventDefault(){prevented=true}});return prevented},
+    key(key,options={}){let prevented=false;events.keydown({key,preventDefault(){prevented=true},stopPropagation(){},...options});return prevented},
+    tap(){let prevented=false,stopped=false;this.overlay.emit('click',{preventDefault(){prevented=true},stopPropagation(){stopped=true}});return {prevented,stopped}},
     setReduced(v){media.matches=v;mediaChange()},
     emit:(t,e)=>wevents[t](e||{}),
     ready(){document.readyState='complete';events.DOMContentLoaded()}
   };
 }
-test('All five portal journeys use the requested 2 + 1 + 2 second timing',()=>{
+test('All five portal journeys use the requested 1.1 + .7 + 1.2 second timing',()=>{
   for(const [key,page] of Object.entries({trigon:'trigon-challenge',luna:'luna',aria:'aria',shadow:'shadow',links:'links'})){
     const s=scene({route:key,target:'https://example.test/'+page+'.html'});
     assert.equal(s.click(),true);assert.equal(s.overlay.dataset.portal,key);
     assert.equal(s.overlay.dataset.mode,'depart');assert.equal(s.main.inert,true);
     assert.equal(s.overlay.styles['--portal-start'],19/180);
-    s.advance(2999);assert.deepEqual(s.nav,[]);s.advance(1);
+    assert.equal(s.overlay.styles['--portal-zoom-ms'],'1100ms');
+    assert.equal(s.overlay.styles['--portal-flair-ms'],'700ms');
+    assert.equal(s.overlay.styles['--portal-arrival-ms'],'1200ms');
+    assert.equal(s.focused,s.overlay);
+    assert.equal(s.overlay.attributes.tabindex,'0');
+    assert.match(s.overlay.attributes['aria-label'],/Click or tap anywhere/);
+    s.advance(1799);assert.deepEqual(s.nav,[]);s.advance(1);
     assert.deepEqual(s.nav,['https://example.test/'+page+'.html#ubt-arrive-'+key]);
     const a=scene({href:'https://example.test/'+page+'.html',arrival:'#ubt-arrive-'+key,loading:true});
     assert.equal(a.root.dataset.ubtArrival,key);a.ready();assert.equal(a.overlay.dataset.mode,'arrival');
     assert.equal(a.root.dataset.ubtArrival,undefined);assert.equal(a.history[0].url,'/'+page+'.html');
-    a.advance(1999);assert.ok(a.overlay);a.advance(1);assert.equal(a.overlay,undefined);
+    a.advance(1199);assert.ok(a.overlay);a.advance(1);assert.equal(a.overlay,undefined);
     assert.equal(a.main.inert,false);assert.equal(a.footer.inert,true);assert.equal(a.focused,a.heading);
   }
-  assert.match(css,/portal-zoom 2s/);assert.match(css,/portal-glyph-flair 1s 2s/);assert.match(css,/portal-land 2s/);
-  assert.match(css,/portal-glyph-flair 1s 2s ease-in-out forwards/);
+  assert.match(css,/--portal-zoom-ms:1100ms; --portal-flair-ms:700ms; --portal-arrival-ms:1200ms/);
+  assert.match(css,/portal-zoom var\(--portal-zoom-ms\)/);
+  assert.match(css,/portal-glyph-flair var\(--portal-flair-ms\) var\(--portal-zoom-ms\) ease-in-out forwards/);
+  assert.match(css,/portal-land var\(--portal-arrival-ms\)/);
+  assert.doesNotMatch(source,/<button|portal-skip/);assert.doesNotMatch(css,/\.portal-skip/);
 });
-test('Skip and Escape leave immediately, without a landing fragment',()=>{
-  const s=scene();s.click();assert.equal(s.key('Escape'),true);
-  assert.deepEqual(s.nav,['https://example.test/luna.html']);assert.equal(s.overlay,undefined);s.advance(5000);assert.equal(s.nav.length,1);
-  const a=scene({href:'https://example.test/luna.html',arrival:'#ubt-arrive-luna'});a.overlay.button.emit('click');assert.equal(a.overlay,undefined);assert.equal(a.main.inert,false);
+test('Tap anywhere or keyboard dismisses in either phase without click-through or a landing fragment',()=>{
+  const s=scene();s.click();
+  assert.deepEqual(s.tap(),{prevented:true,stopped:true});
+  assert.deepEqual(s.nav,['https://example.test/luna.html']);
+  assert.equal(s.overlay.dataset.mode,'waiting');assert.equal(s.main.inert,true);
+  s.tap();s.advance(5000);assert.equal(s.nav.length,1);
+  s.emit('pagehide');assert.equal(s.overlay,undefined);assert.equal(s.main.inert,false);
+  for(const key of ['Escape','Enter',' ','Spacebar']){
+    const b=scene();b.click();
+    assert.equal(b.key(key),true);assert.deepEqual(b.nav,['https://example.test/luna.html']);
+    assert.equal(b.overlay.dataset.mode,'waiting');b.emit('pagehide');
+    assert.equal(b.overlay,undefined);
+  }
+  const a=scene({href:'https://example.test/luna.html',arrival:'#ubt-arrive-luna'});
+  assert.equal(a.key('Tab'),true);assert.equal(a.focused,a.overlay);
+  assert.deepEqual(a.tap(),{prevented:true,stopped:true});
+  assert.equal(a.overlay,undefined);assert.equal(a.main.inert,false);assert.equal(a.focused,a.heading);
+  a.advance(5000);assert.equal(a.nav.length,0);
 });
 test('Repeated taps, page restoration, and cancelled navigation do not double route',()=>{
  const s=scene();s.click();s.click();assert.equal(s.timers.size,1);s.emit('pagehide');s.advance(5000);assert.equal(s.nav.length,0);assert.equal(s.main.inert,false);
- s.emit('pageshow',{persisted:true});assert.equal(s.click(),true);s.advance(3000);assert.equal(s.nav.length,1);
- s.setReduced(true);s.key('Escape');s.overlay.button.emit('click');assert.equal(s.nav.length,1);
+ s.emit('pageshow',{persisted:true});assert.equal(s.click(),true);s.advance(1800);assert.equal(s.nav.length,1);
+ s.setReduced(true);s.key('Escape');s.tap();assert.equal(s.nav.length,1);assert.equal(s.overlay.dataset.mode,'waiting');
  s.advance(10000);assert.equal(s.overlay,undefined);assert.equal(s.main.inert,false);
 });
 test('Reduced motion and modified/native links bypass the effect',()=>{
@@ -92,7 +116,7 @@ test('Reduced motion and modified/native links bypass the effect',()=>{
 test('Only matching destination fragments and approved same-origin primary routes animate',()=>{
  for(const options of [{route:'__proto__'},{target:'https://evil.test/luna.html'},{target:'https://example.test/aria.html'},{target:'https://example.test/luna.html#section'},{href:'https://example.test/luna.html'}])assert.equal(scene(options).click(),false);
  const a=scene({href:'https://example.test/aria.html',arrival:'#ubt-arrive-luna'});assert.equal(a.overlay,undefined);assert.equal(a.history.length,0);
- const b=scene({href:'https://example.test/luna.html',arrival:'#ubt-arrive-luna',blockedHistory:true});assert.ok(b.overlay);b.advance(2000);assert.equal(b.overlay,undefined);
+ const b=scene({href:'https://example.test/luna.html',arrival:'#ubt-arrive-luna',blockedHistory:true});assert.ok(b.overlay);b.advance(1200);assert.equal(b.overlay,undefined);
 });
 test('Markup keeps ordinary links, top-left home, art and privacy boundaries',()=>{
  for(const name of ['index','luna','aria','shadow','links','trigon-challenge','evidence','michael']){
